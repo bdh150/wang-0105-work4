@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>潮汐鲜选｜水产海鲜商城</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <main class="page">
+        <header class="topbar">
+            <div class="brand">潮汐鲜选 <small>SEAFOOD MARKET</small></div>
+            <div class="top-note">水产海鲜商城</div>
+            <a class="cart-link" href="#cartArea">购物车 <b id="cartCount">0</b></a>
+        </header>
+
+        <section class="hero" aria-labelledby="shop-title">
+            <div>
+                <p class="eyebrow">TIDE &amp; TABLE</p>
+                <h1 id="shop-title">潮汐鲜选</h1>
+                <p class="hero-text">今天吃点海鲜。挑一条鱼、一盒虾，或一只适合清蒸的梭子蟹。</p>
+                <a class="hero-link" href="#goodsArea">开始选购</a>
+            </div>
+            <div class="hero-icon" aria-hidden="true">🌊</div>
+        </section>
+
+        <div class="clock-order-grid">
+            <section class="panel clock-panel" aria-labelledby="clock-title">
+                <h2 id="clock-title">本地时间</h2>
+                <div class="clock" aria-hidden="true">
+                    <i class="num n12">12</i><i class="num n1">1</i><i class="num n2">2</i>
+                    <i class="num n3">3</i><i class="num n4">4</i><i class="num n5">5</i>
+                    <i class="num n6">6</i><i class="num n7">7</i><i class="num n8">8</i>
+                    <i class="num n9">9</i><i class="num n10">10</i><i class="num n11">11</i>
+                    <i class="hand hour" id="hourHand"></i>
+                    <i class="hand minute" id="minuteHand"></i>
+                    <i class="hand second" id="secondHand"></i>
+                    <i class="pin"></i>
+                </div>
+                <div class="digital" id="digitalTime">00:00:00</div>
+                <div class="date" id="dateText"></div>
+                <div class="time-rule" id="timeRule"></div>
+            </section>
+
+            <section class="panel order-panel" id="cartArea" aria-labelledby="cart-title">
+                <h2 id="cart-title">我的购物车</h2>
+                <div id="cartItems" class="cart-items">购物车为空，请先选择商品。</div>
+                <div class="summary">
+                    <div><p>商品总额</p><b id="goodsTotal">¥0.00</b></div>
+                    <div><p>配送费</p><b id="deliveryFee">¥0.00</b></div>
+                    <div><p>金额优惠</p><b id="amountDiscount">−¥0.00</b></div>
+                    <div><p>时间优惠</p><b id="timeDiscount">−¥0.00</b></div>
+                    <div class="pay-total"><p>最终应付</p><b id="finalTotal">¥0.00</b></div>
+                </div>
+                <input type="button" class="checkout-btn" id="checkout" value="确认结算">
+                <div id="checkoutMessage" class="message" role="status">选择商品后即可模拟结算。</div>
+            </section>
+        </div>
+
+        <section id="goodsArea" aria-labelledby="goods-title">
+            <div class="goods-heading">
+                <h2 id="goods-title">海鲜选购</h2>
+            </div>
+            <div class="goods-grid" id="goodsList"></div>
+            <noscript><p>请启用 JavaScript 使用购物车和时钟。</p></noscript>
+        </section>
+
+        <section class="rules panel" aria-labelledby="rules-title">
+            <h2 id="rules-title">结算规则</h2>
+            <div class="rules-grid">
+                <div>
+                    <b>配送费和金额优惠</b>
+                    <p>不足 ¥59 按原价计算，免配送费。<br>满 ¥59、不足 ¥99，加收 ¥6 配送费。<br>满 ¥99 立减 ¥10，免配送费。</p>
+                </div>
+                <div>
+                    <b>每日时段优惠</b>
+                    <p>10:00–12:00 减 ¥5<br>18:00–20:00 减 ¥4<br>以设备本地时间为准。</p>
+                </div>
+                <div>
+                    <b>最终应付</b>
+                    <p>商品总额＋配送费－金额优惠－时间优惠。金额优惠与时间优惠可叠加。</p>
+                </div>
+            </div>
+            <p class="note">本页面用于课堂模拟，无真实交易或支付。</p>
+        </section>
+
+        <footer class="footer">潮汐鲜选 · 水产海鲜商城</footer>
+    </main>
+
+    <script>
+        // 价格以分保存，结算时统一换算为元。
+        const goods = [
+            { name: '冰鲜小黄鱼', price: 3900, description: '两条装，鱼肉细嫩，适合香煎。', emoji: '🐟' },
+            { name: '鲜冻白虾', price: 5900, description: '约 500 克，虾肉紧实，白灼或油焖都合适。', emoji: '🦐' },
+            { name: '鲜活梭子蟹', price: 9900, description: '两只装，蟹肉清甜，适合清蒸或炒年糕。', image: 'images/swimming-crab.jpg' }
+        ];
+        const quantities = [0, 0, 0];
+        const cartItems = document.getElementById('cartItems');
+        const checkoutMessage = document.getElementById('checkoutMessage');
+        let goodsTotal = 0;
+
+        function money(cents) {
+            return '¥' + (cents / 100).toFixed(2);
+        }
+
+        // 与教师示例一致，开始时刻计入优惠，结束时刻退出优惠。
+        function getTimeDiscount(now) {
+            const minutes = now.getHours() * 60 + now.getMinutes();
+            if (minutes >= 10 * 60 && minutes < 12 * 60) {
+                return 500;
+            } else if (minutes >= 18 * 60 && minutes < 20 * 60) {
+                return 400;
+            }
+            return 0;
+        }
+
+        function calculateOrder(subtotal, now) {
+            let deliveryFee = 0;
+            let amountDiscount = 0;
+            if (subtotal >= 9900) {
+                amountDiscount = 1000;
+            } else if (subtotal >= 5900) {
+                deliveryFee = 600;
+            }
+
+            const timeDiscount = subtotal > 0 ? getTimeDiscount(now) : 0;
+            const payable = Math.max(0, subtotal + deliveryFee - amountDiscount - timeDiscount);
+            return { deliveryFee, amountDiscount, timeDiscount, payable };
+        }
+
+        function updateSummary(now) {
+            const order = calculateOrder(goodsTotal, now);
+            document.getElementById('goodsTotal').textContent = money(goodsTotal);
+            document.getElementById('deliveryFee').textContent = money(order.deliveryFee);
+            document.getElementById('amountDiscount').textContent = '−' + money(order.amountDiscount);
+            document.getElementById('timeDiscount').textContent = '−' + money(order.timeDiscount);
+            document.getElementById('finalTotal').textContent = money(order.payable);
+            return order;
+        }
+
+        function renderGoods() {
+            const list = document.getElementById('goodsList');
+            for (let index = 0; index < goods.length; index++) {
+                const product = goods[index];
+                const picture = product.image
+                    ? '<img src="' + product.image + '" alt="冰块上摆放的梭子蟹" width="960" height="540">'
+                    : '<span aria-hidden="true">' + product.emoji + '</span>';
+                const card = document.createElement('article');
+                card.className = 'goods-card';
+                card.innerHTML = '<div class="goods-picture">' + picture + '</div>' +
+                    '<h3>' + product.name + '</h3>' +
+                    '<p class="goods-desc">' + product.description + '</p>' +
+                    '<div class="goods-price">' + money(product.price) + '</div>' +
+                    '<input type="button" value="加入购物车">';
+                const addButton = card.querySelector('input');
+                addButton.setAttribute('aria-label', '加入购物车：' + product.name);
+                addButton.addEventListener('click', function () {
+                    quantities[index]++;
+                    renderCart();
+                    checkoutMessage.textContent = '已加入 1 件' + product.name + '。';
+                });
+                list.append(card);
+            }
+        }
+
+        function renderCart() {
+            let count = 0;
+            goodsTotal = 0;
+            cartItems.replaceChildren();
+            for (let index = 0; index < goods.length; index++) {
+                const quantity = quantities[index];
+                if (quantity === 0) {
+                    continue;
+                }
+                const product = goods[index];
+                const subtotal = product.price * quantity;
+                count += quantity;
+                goodsTotal += subtotal;
+
+                const row = document.createElement('div');
+                row.className = 'cart-row';
+                row.innerHTML = '<p>' + product.name + ' × ' + quantity + '</p>' +
+                    '<b>' + money(subtotal) + '</b><input type="button" value="移除 1 件">';
+                const removeButton = row.querySelector('input');
+                removeButton.setAttribute('aria-label', '移除 1 件' + product.name);
+                removeButton.addEventListener('click', function () {
+                    quantities[index]--;
+                    renderCart();
+                    const nextButton = cartItems.querySelector('[aria-label="移除 1 件' + product.name + '"]');
+                    (nextButton || cartItems.querySelector('input') || document.getElementById('checkout')).focus();
+                    checkoutMessage.textContent = '已移除 1 件' + product.name + '。';
+                });
+                cartItems.append(row);
+            }
+            if (count === 0) {
+                cartItems.textContent = '购物车为空，请先选择商品。';
+            }
+            document.getElementById('cartCount').textContent = count;
+            updateSummary(new Date());
+        }
+
+        function setHand(id, angle) {
+            document.getElementById(id).style.transform = 'translateX(-50%) rotate(' + angle + 'deg)';
+        }
+
+        function showTime() {
+            const now = new Date();
+            const hour = now.getHours();
+            const minute = now.getMinutes();
+            const second = now.getSeconds();
+            document.getElementById('digitalTime').textContent =
+                [hour, minute, second].map(value => String(value).padStart(2, '0')).join(':');
+            document.getElementById('dateText').textContent =
+                now.getFullYear() + ' 年 ' + (now.getMonth() + 1) + ' 月 ' + now.getDate() + ' 日';
+            setHand('hourHand', (hour % 12) * 30 + minute * 0.5 + second / 120);
+            setHand('minuteHand', minute * 6 + second * 0.1);
+            setHand('secondHand', second * 6);
+
+            const discount = getTimeDiscount(now);
+            document.getElementById('timeRule').textContent = discount > 0
+                ? '当前下单可享时段优惠，立减 ' + money(discount)
+                : '当前不在时段优惠内';
+            updateSummary(now);
+        }
+
+        document.getElementById('checkout').addEventListener('click', function () {
+            if (goodsTotal === 0) {
+                checkoutMessage.textContent = '购物车为空，请先选择商品。';
+                return;
+            }
+            const order = updateSummary(new Date());
+            checkoutMessage.textContent = '模拟结算完成，应付 ' + money(order.payable) + '。';
+        });
+
+        renderGoods();
+        renderCart();
+        showTime();
+        setInterval(showTime, 1000);
+    </script>
+</body>
+</html>
